@@ -20,7 +20,9 @@ clone_sub() {
 
 clone_sub "https://github.com/Mi-Thorium/kernel_devicetree_msm-4.19.git"          "dts/master"                                 "arch/arm64/boot/dts/vendor-legacy"
 clone_sub "https://github.com/Mi-Thorium/kernel_devicetree_xiaomi-msm8937.git"  "dts/mi8937/4.19/master"                     "arch/arm64/boot/dts/xiaomi-msm8937"
+clone_sub "https://github.com/Mi-Thorium/kernel_devicetree_xiaomi-sdm439.git"   "dts/mi439/4.19/master"                      "arch/arm64/boot/dts/xiaomi-sdm439"
 clone_sub "https://github.com/Mi-Thorium/kernel_techpack_xiaomi-msm8937.git"    "techpack/mi8937/4.19/master"                "techpack/xiaomi-msm8937"
+clone_sub "https://github.com/Mi-Thorium/kernel_techpack_xiaomi-sdm439.git"     "techpack/mi439/4.19/master"                 "techpack/xiaomi-sdm439"
 clone_sub "https://github.com/Mi-Thorium/kernel_techpack_audio-legacy.git"      "audio/4.19/mithorium/master"                "techpack/audio-legacy"
 clone_sub "https://github.com/Mi-Thorium/kernel_techpack_camera-legacy.git"     "camera/LA.UM.8.6.r1-05300-89xx.0/4.19/mithorium" "techpack/camera-legacy"
 clone_sub "https://github.com/Mi-Thorium/kernel_techpack_camera-legacy.git"     "camera/LA.UM.5.3-10610-89xx.0/4.19/mithorium"    "techpack/camera-legacy-m"
