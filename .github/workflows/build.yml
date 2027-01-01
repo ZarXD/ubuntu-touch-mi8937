@@ -63,10 +63,12 @@ jobs:
           mkdir -p mnt
           sudo mount -o loop out/ubuntu.img mnt
 
-          # 1. Extract Ubuntu Touch 24.04-2.x rootfs (handles both system/ and ./system/)
+          # 1. Extract Ubuntu Touch 24.04-2.x rootfs (handles both system/ and ./system/,
+          #    and avoids collision with the system -> /android/system symlink inside it)
           sudo tar --numeric-owner -xpf ut-dl/rootfs.tar.xz -C mnt
           if [ -d mnt/system ]; then
-            sudo bash -c 'shopt -s dotglob; mv mnt/system/* mnt/ && rmdir mnt/system'
+            sudo mv mnt/system mnt/.sys_tmp
+            sudo bash -c 'shopt -s dotglob; mv mnt/.sys_tmp/* mnt/ && rmdir mnt/.sys_tmp'
           fi
 
           # 2. Extract Halium 11 generic android-rootfs.img only
