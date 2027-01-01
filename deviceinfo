@@ -12,7 +12,7 @@ deviceinfo_kernel_defconfig="mi8937_defconfig"
 deviceinfo_kernel_clang_compile="true"
 deviceinfo_kernel_clang_branch="android12L-gsi"
 deviceinfo_kernel_clang_revision="r416183b"
-deviceinfo_kernel_use_lld="true"
+deviceinfo_kernel_use_lld="false"
 deviceinfo_kernel_image_name="Image.gz-dtb"
 deviceinfo_kernel_disable_modules="false"
 
