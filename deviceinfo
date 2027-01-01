@@ -2,7 +2,7 @@ deviceinfo_name="Xiaomi Redmi 5A (Mi8937)"
 deviceinfo_manufacturer="Xiaomi"
 deviceinfo_codename="Mi8937"
 deviceinfo_arch="aarch64"
-deviceinfo_kernel_arch="arm64"
+deviceinfo_kernel_arch="aarch64"
 deviceinfo_halium_version="11"
 deviceinfo_ubuntu_touch_release="24.04-2.x"
 
