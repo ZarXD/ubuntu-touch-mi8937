@@ -38,14 +38,55 @@ jobs:
 
       - name: Build Ubuntu Touch 24.04 rootfs image
         run: |
+          set -xe
           DEVICE="$(source deviceinfo && echo "$deviceinfo_codename")"
           ls -la out/
           TARBALL="$(ls out/device_${DEVICE}*.tar.xz | head -n 1)"
           echo "Using device tarball: $TARBALL"
-          ./build/prepare-fake-ota.sh "$TARBALL" ota
-          ./build/system-image-from-ota.sh ota/ubuntu_command out
-          [ -f out/rootfs.img ] && mv out/rootfs.img out/ubuntu.img
           [ -f out/boot.img ] || cp workdir/tmp/partitions/boot.img out/boot.img
+
+          # Fetch official Ubuntu Touch 24.04-2.x rootfs & Halium 11 android-rootfs.img
+          # from system-image.ubports.com (ci.ubports.com is currently 521/offline)
+          mkdir -p ut-dl ut-rootfs
+          INDEX_JSON="$(curl -fsSL https://system-image.ubports.com/24.04-2.x/arm64/android9plus/daily/Spacewar/index.json)"
+          ROOTFS_PATH="$(echo "$INDEX_JSON" | jq -r '[.images[] | select(.type=="full")][-1].files[] | select(.path | startswith("/pool/rootfs-")) | .path' | head -n 1)"
+          DEVICE_PATH="$(echo "$INDEX_JSON" | jq -r '[.images[] | select(.type=="full")][-1].files[] | select(.path | startswith("/pool/device-")) | .path' | head -n 1)"
+          echo "Rootfs: $ROOTFS_PATH"
+          echo "Halium11 generic source: $DEVICE_PATH"
+
+          curl -fL "https://system-image.ubports.com${ROOTFS_PATH}" -o ut-dl/rootfs.tar.xz
+          curl -fL "https://system-image.ubports.com${DEVICE_PATH}" -o ut-dl/halium11-device.tar.xz
+
+          # Create 3.5G ext4 rootfs image (4096 block size) and populate it preserving ownership/perms
+          truncate -s 3584M out/ubuntu.img
+          mkfs.ext4 -F -b 4096 -L rootfs out/ubuntu.img
+          mkdir -p mnt
+          sudo mount -o loop out/ubuntu.img mnt
+
+          # 1. Extract Ubuntu Touch 24.04-2.x rootfs (handles both system/ and ./system/)
+          sudo tar --numeric-owner -xpf ut-dl/rootfs.tar.xz -C mnt
+          if [ -d mnt/system ]; then
+            sudo bash -c 'shopt -s dotglob; mv mnt/system/* mnt/ && rmdir mnt/system'
+          fi
+
+          # 2. Extract Halium 11 generic android-rootfs.img only
+          ANDROID_IMG_ENTRY="$(tar -tf ut-dl/halium11-device.tar.xz | grep 'android-rootfs\.img$' | head -n 1)"
+          echo "Extracting $ANDROID_IMG_ENTRY"
+          sudo mkdir -p mnt/var/lib/lxc/android
+          sudo tar --numeric-owner -xOf ut-dl/halium11-device.tar.xz "$ANDROID_IMG_ENTRY" | sudo tee mnt/var/lib/lxc/android/android-rootfs.img >/dev/null
+          sudo chmod 644 mnt/var/lib/lxc/android/android-rootfs.img
+
+          # 3. Overlay Mi8937 kernel modules + device overlay
+          mkdir -p dev-stage
+          sudo tar --numeric-owner -xpf "$TARBALL" -C dev-stage
+          sudo cp -a dev-stage/system/. mnt/
+
+          # 4. Make sure SSH / USB debug is available for bringup
+          sudo touch mnt/etc/init/ssh.override || true
+          sync
+          sudo umount mnt
+          e2fsck -fy out/ubuntu.img || true
+
           zstd -T0 -15 out/ubuntu.img -o out/ubuntu.img.zst
           rm -f out/ubuntu.img
           ls -lh out/
