@@ -37,6 +37,7 @@ jobs:
           ./build.sh
 
       - name: Build Ubuntu Touch 24.04 rootfs image
+        if: "!contains(github.event.head_commit.message, '[boot-only]')"
         run: |
           set -xe
           DEVICE="$(source deviceinfo && echo "$deviceinfo_codename")"
@@ -97,8 +98,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          [ -f out/boot.img ] || cp workdir/tmp/partitions/boot.img out/boot.img
           gh release view ut-24.04-mi8937 >/dev/null 2>&1 || \
             gh release create ut-24.04-mi8937 --prerelease --target main \
               --title "Ubuntu Touch 24.04 (Mi8937 / Redmi 5A) Testing" \
               --notes "Experimental Halium 11 / Ubuntu Touch 24.04-2.x build for Xiaomi Mi8937 (Redmi 5A riva)."
-          gh release upload ut-24.04-mi8937 out/boot.img out/ubuntu.img.zst --clobber
+          FILES="out/boot.img"
+          [ -f out/ubuntu.img.zst ] && FILES="$FILES out/ubuntu.img.zst"
+          gh release upload ut-24.04-mi8937 $FILES --clobber
