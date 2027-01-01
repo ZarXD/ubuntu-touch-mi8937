@@ -1,19 +1,53 @@
 #!/bin/bash
 set -xe
 
-# Wrapper around UBports halium-generic-adaptation-build-tools that injects
-# Halium 11 / Ubuntu Touch 24.04 kernel config options into mi8937_defconfig.
+# 1. Clone kernel + toolchains via UBports build tools (-c = clone only)
 ./build/build.sh -c
 
-DEFCONFIG="workdir/downloads/android_kernel_xiaomi_msm8937/arch/arm64/configs/mi8937_defconfig"
-if [ ! -f "$DEFCONFIG" ]; then
-    DEFCONFIG="$(find workdir/downloads -name mi8937_defconfig | head -n 1)"
+KDIR="workdir/downloads/kernel_msm-4.19"
+if [ ! -d "$KDIR" ]; then
+    KDIR="$(find workdir/downloads -maxdepth 2 -type d -name 'kernel_msm-4.19' | head -n 1)"
 fi
-echo "Patching Halium 11 kernel configs into $DEFCONFIG"
 
-cat >> "$DEFCONFIG" <<'EOF'
+# 2. Fetch Mi-Thorium 4.19 devicetree, techpack, and prima WLAN modules
+clone_sub() {
+    local url="$1" branch="$2" dest="$3"
+    if [ ! -d "$KDIR/$dest" ] || [ -z "$(ls -A "$KDIR/$dest" 2>/dev/null)" ]; then
+        rm -rf "$KDIR/$dest"
+        git clone --depth=1 -b "$branch" "$url" "$KDIR/$dest"
+    fi
+}
 
-# --- Halium 11 / Ubuntu Touch 24.04 requirements ---
+clone_sub "https://github.com/Mi-Thorium/kernel_devicetree_msm-4.19.git"          "dts/master"                                 "arch/arm64/boot/dts/vendor-legacy"
+clone_sub "https://github.com/Mi-Thorium/kernel_devicetree_xiaomi-msm8937.git"  "dts/mi8937/4.19/master"                     "arch/arm64/boot/dts/xiaomi-msm8937"
+clone_sub "https://github.com/Mi-Thorium/kernel_techpack_xiaomi-msm8937.git"    "techpack/mi8937/4.19/master"                "techpack/xiaomi-msm8937"
+clone_sub "https://github.com/Mi-Thorium/kernel_techpack_audio-legacy.git"      "audio/4.19/mithorium/master"                "techpack/audio-legacy"
+clone_sub "https://github.com/Mi-Thorium/kernel_techpack_camera-legacy.git"     "camera/LA.UM.8.6.r1-05300-89xx.0/4.19/mithorium" "techpack/camera-legacy"
+clone_sub "https://github.com/Mi-Thorium/kernel_techpack_camera-legacy.git"     "camera/LA.UM.5.3-10610-89xx.0/4.19/mithorium"    "techpack/camera-legacy-m"
+clone_sub "https://github.com/Mi-Thorium/vendor_qcom_opensource_wlan_prima.git" "wlan/LA.UM.9.6.4/mithorium/master"          "drivers/staging/prima"
+
+# 3. Assemble Mi8937 4.19 defconfig + Mi-Thorium fragments + Halium 11 / UT 24.04 options
+CFGDIR="$KDIR/arch/arm64/configs"
+OUT_DEFCONFIG="$CFGDIR/mi8937_halium_defconfig"
+
+cat \
+    "$CFGDIR/vendor/msm8937-perf_defconfig" \
+    "$CFGDIR/vendor/common.config" \
+    "$CFGDIR/vendor/feature/android-12.config" \
+    "$CFGDIR/vendor/feature/compat-vdso.config" \
+    "$CFGDIR/vendor/feature/exfat.config" \
+    "$CFGDIR/vendor/feature/kprobes.config" \
+    "$CFGDIR/vendor/feature/lmkd.config" \
+    "$CFGDIR/vendor/feature/wireguard.config" \
+    "$CFGDIR/vendor/msm8937-legacy.config" \
+    "$CFGDIR/vendor/xiaomi/msm8937/common.config" \
+    "$CFGDIR/vendor/xiaomi/msm8937/mi8937.config" \
+    "$CFGDIR/vendor/xiaomi/msm8937/optional/latest-camera-stack.config" \
+    > "$OUT_DEFCONFIG"
+
+cat >> "$OUT_DEFCONFIG" <<'EOF'
+
+# --- Halium 11 / Ubuntu Touch 24.04 (Noble) requirements ---
 CONFIG_SYSVIPC=y
 CONFIG_POSIX_MQUEUE=y
 CONFIG_FHANDLE=y
@@ -59,8 +93,13 @@ CONFIG_NETLINK_DIAG=y
 CONFIG_USB_CONFIGFS_RNDIS=y
 CONFIG_USB_CONFIGFS_F_FS=y
 CONFIG_RFKILL=y
-# Avoid Android-only LMKD/SELinux conflicts with Halium initramfs
-# CONFIG_SECURITY_SELINUX_DEVELOP is not set
+# Ensure AppArmor + SELinux can coexist cleanly without blocking Halium
+CONFIG_SECURITY_SELINUX=y
+CONFIG_SECURITY_SELINUX_BOOTPARAM=y
+CONFIG_SECURITY_SELINUX_BOOTPARAM_VALUE=0
+# Disable strict Werror on newer clang if needed
+# CONFIG_CC_WERROR is not set
 EOF
 
+# 4. Run full UBports build
 ./build/build.sh "$@"
