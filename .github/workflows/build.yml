@@ -1,0 +1,57 @@
+name: Build Ubuntu Touch 24.04 (Mi8937)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ca-certificates cpio curl \
+            fakeroot flex git img2simg jq kmod libelf-dev libssl-dev \
+            libtinfo5 lz4 python2 python3 sudo unzip wget xz-utils zstd \
+            pahole libbpf-dev
+          sudo ln -sf /usr/bin/python2 /usr/bin/python || true
+
+      - name: Clone UBports halium-generic-adaptation-build-tools
+        run: |
+          git clone --depth 1 -b main \
+            https://gitlab.com/ubports/porting/community-ports/halium-generic-adaptation-build-tools.git \
+            build
+
+      - name: Build halium-boot and device tarball
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Build Ubuntu Touch 24.04 rootfs image
+        run: |
+          DEVICE="$(source deviceinfo && echo "$deviceinfo_codename")"
+          ./build/prepare-fake-ota.sh "out/device_${DEVICE}.tar.xz" ota
+          ./build/system-image-from-ota.sh ota/ubuntu_command out
+          mv out/rootfs.img out/ubuntu.img
+          zstd -T0 -15 out/ubuntu.img -o out/ubuntu.img.zst
+          rm -f out/ubuntu.img
+          ls -lh out/
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view ut-24.04-mi8937 >/dev/null 2>&1 || \
+            gh release create ut-24.04-mi8937 --prerelease --target main \
+              --title "Ubuntu Touch 24.04 (Mi8937 / Redmi 5A) Testing" \
+              --notes "Experimental Halium 11 / Ubuntu Touch 24.04-2.x build for Xiaomi Mi8937 (Redmi 5A riva)."
+          gh release upload ut-24.04-mi8937 out/boot.img out/ubuntu.img.zst --clobber
