@@ -103,10 +103,10 @@ CONFIG_USB_CONFIGFS_F_FS=y
 # CONFIG_USB_CONFIGFS_RNDIS_IPA is not set
 # CONFIG_USB_F_RNDIS_QC is not set
 CONFIG_RFKILL=y
-# Ensure AppArmor + SELinux can coexist cleanly without blocking Halium
-CONFIG_SECURITY_SELINUX=y
-CONFIG_SECURITY_SELINUX_BOOTPARAM=y
-CONFIG_SECURITY_SELINUX_BOOTPARAM_VALUE=0
+# Disable SELinux completely so AppArmor is the sole active LSM (required by media-hub & camera-app)
+# CONFIG_SECURITY_SELINUX is not set
+# CONFIG_F2FS_FS_SECURITY is not set
+CONFIG_DEFAULT_SECURITY="apparmor"
 # Disable strict Werror on newer clang if needed
 # CONFIG_CC_WERROR is not set
 EOF
