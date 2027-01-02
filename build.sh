@@ -103,10 +103,11 @@ CONFIG_USB_CONFIGFS_F_FS=y
 # CONFIG_USB_CONFIGFS_RNDIS_IPA is not set
 # CONFIG_USB_F_RNDIS_QC is not set
 CONFIG_RFKILL=y
-# Disable SELinux completely so AppArmor is the sole active LSM (required by media-hub & camera-app)
+# Disable SELinux & SMACK and fix Mi-Thorium's 'apparmour' typo in CONFIG_LSM so AppArmor is the sole active LSM
 # CONFIG_SECURITY_SELINUX is not set
-# CONFIG_F2FS_FS_SECURITY is not set
+# CONFIG_SECURITY_SMACK is not set
 CONFIG_NETWORK_SECMARK=y
+CONFIG_LSM="lockdown,yama,loadpin,safesetid,integrity,apparmor,bpf"
 CONFIG_DEFAULT_SECURITY="apparmor"
 # Disable strict Werror on newer clang if needed
 # CONFIG_CC_WERROR is not set
