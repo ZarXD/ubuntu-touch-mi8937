@@ -44,7 +44,6 @@ cat \
     "$CFGDIR/vendor/msm8937-legacy.config" \
     "$CFGDIR/vendor/xiaomi/msm8937/common.config" \
     "$CFGDIR/vendor/xiaomi/msm8937/mi8937.config" \
-    "$CFGDIR/vendor/xiaomi/msm8937/optional/latest-camera-stack.config" \
     > "$OUT_DEFCONFIG"
 
 cat >> "$OUT_DEFCONFIG" <<'EOF'
